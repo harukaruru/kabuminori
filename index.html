@@ -2,7 +2,7 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>かぶみのり帳</title>
-<meta name="description" content="株の利益と損失を日付ごとに記録するアプリ。記録はこの端末のブラウザの中だけに保存されます。">
+<meta name="description" content="株の利益と損失を日付ごとに記録するアプリ。ログインすると、スマホでもPCでも同じ記録が見られます。">
 <meta name="theme-color" content="#1d5a43">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -72,6 +72,11 @@ dt{color:var(--mute);font-size:14px}
 dl dd{margin:0;font-size:18px;white-space:normal;overflow-wrap:anywhere}
 .tip{padding:12px 16px;color:var(--mute);font-size:14px}
 .bk{margin:12px 16px;padding:16px;background:var(--card);border-radius:14px;font-size:14px;display:grid;gap:10px}
+#who{overflow-wrap:anywhere}
+.tip0{color:var(--mute)}
+#lin{background:var(--y);color:var(--on);font-weight:700;border-radius:10px;min-height:52px}
+#lmsg{color:var(--minus);font-size:14px}
+.bar:has(#tabs[hidden]){padding-bottom:10px}
 .bkrow{display:flex;flex-wrap:wrap;gap:8px}
 .bkrow button{border:2px solid var(--y);border-radius:10px;padding:0 16px;font-weight:700}
 #bksure{display:grid;gap:8px}
@@ -126,6 +131,14 @@ dialog{width:520px;height:fit-content;max-height:calc(100% - 24px);margin:auto;b
 </nav></div></header>
 <p id="note" role="status">記録を読み込んでいます…</p>
 <main>
+<section id="login" hidden><form id="lform" novalidate>
+<h2>ログイン</h2><p class="tip0">どの端末でも、同じメールアドレスとパスワードでログインすると同じ記録が見られます。</p>
+<label>メールアドレス<input id="email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+<label>パスワード<input id="pw" name="password" type="password" autocomplete="current-password"></label>
+<p id="lmsg" role="alert"></p>
+<button id="lin" class="main">ログイン</button><button type="button" id="lnew">はじめての方：アカウントを作る</button><button type="button" id="lreset">パスワードを忘れた</button>
+</form></section>
+<div id="mig" class="bk" hidden><p id="migask" role="status"></p><div class="bkrow"><button id="migyes">取り込む</button><button id="migno">あとで</button></div></div>
 <section id="v-calendar">
 <div><div class="mon"><button id="prev" aria-label="前の月">‹</button><h2 id="month"></h2><button id="next" aria-label="次の月">›</button><button id="now" class="now">今日</button></div>
 <p class="sum">この月のみのり <b id="msum" class="num"></b></p><div class="week"><span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span></div>
@@ -137,9 +150,10 @@ dialog{width:520px;height:fit-content;max-height:calc(100% - 24px);margin:auto;b
 <div class="hero">合計利益<b id="total" class="num"></b></div><dl id="stats"></dl>
 <p class="tip">平均利益は1件あたり、勝率は「勝数 ÷ 件数」で計算しています。</p>
 <div class="bk"><h2>バックアップ</h2>
-<p>記録はこの端末のブラウザの中だけに保存されます。他の端末には共有されず、ブラウザのデータを消すと記録も消えます。ときどき書き出しておくと安心です。</p>
+<p>記録はインターネット上の、あなただけが見られる場所に保存されます。ときどき書き出しておくと安心です。</p>
 <div class="bkrow"><button id="bkout">記録を書き出す</button><button id="bkin">記録を読み込む</button></div><input id="bkfile" type="file" accept=".json,application/json" hidden aria-label="バックアップファイル">
 <div id="bksure" hidden><p id="bkask"></p><div class="bkrow"><button id="bkyes">読み込む</button><button id="bkno">やめる</button></div></div><p id="bkmsg" role="status"></p></div>
+<div class="bk"><p>ログイン中：<span id="who"></span></p><div class="bkrow"><button id="lout">ログアウト</button></div></div>
 </section>
 <section id="v-graph" hidden>
 <label class="pick">期間<select id="gperiod"></select></label>
@@ -181,16 +195,77 @@ const note=t=>{$('note').textContent=t;$('note').hidden=!t};
 /* 保存 */
 const good=e=>e&&/^\d{4}-\d\d-\d\d$/.test(e.date)&&Number.isSafeInteger(e.amount);
 function take(list){recs=list.filter(good).map(e=>({id:e.id,date:e.date,amount:e.amount,memo:typeof e.memo=='string'?e.memo:'',at:+e.at||0})).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.at-b.at);loaded=true;render()}
-const K='kabuminori.records';
-const all=()=>{const o=JSON.parse(localStorage.getItem(K)||'{}');if(!o||typeof o!='object'||Array.isArray(o))throw Error('broken');return o};
-const put=o=>localStorage.setItem(K,JSON.stringify(o));
-const emit=()=>take(Object.entries(all()).map(([id,v])=>({...v,id})));
-function boot(){
-  try{
-    all();localStorage.setItem(K+'.test','1');localStorage.removeItem(K+'.test');
-    store={set:async(id,v)=>{const o=all();o[id]=v;put(o);emit()},del:async id=>{const o=all();delete o[id];put(o);emit()}};
-    emit();note('');navigator.storage?.persist?.().catch(()=>{});
-  }catch(e){store=null;note(e instanceof SyntaxError||e.message=='broken'?'保存されている記録を読み取れません。記録はそのまま残してあります。':'このブラウザでは記録を保存できません。シークレットモードなら、通常の画面で開いてください。');render()}
+const SDK='https://www.gstatic.com/firebasejs/12.12.0/';
+const CONFIG={apiKey:'AIzaSyBGcHzUrG3sHhIfOKA73KifgkftW1ow1TU',authDomain:'kabuminori-95cda.firebaseapp.com',projectId:'kabuminori-95cda',appId:'1:66283690993:web:0dc1f72b75528a1440c250'}; /* 公開してよい接続先の情報。記録を守るのは保存先のルール */
+const K='kabuminori.records'; /* 同期の前にこの端末へ保存していた記録。消さずに残す */
+let A,F,auth,db,user=null,unsub=null,live=false,slow;
+const colRef=()=>F.collection(db,'users',user.uid,'records');
+const docRef=id=>F.doc(db,'users',user.uid,'records',id);
+const clean=e=>({date:e.date,amount:e.amount,memo:typeof e.memo=='string'?e.memo.slice(0,300):'',at:Number.isSafeInteger(e.at)&&e.at>0?e.at:0});
+const okRec=e=>good(e)&&typeof e.id=='string'&&/^[\w-]{1,60}$/.test(e.id)&&!/^__.*__$/.test(e.id)&&realDate(e.date)&&Math.abs(e.amount)<1e12;
+async function putAll(l){for(let i=0;i<l.length;i+=400){const b=F.writeBatch(db);for(const e of l.slice(i,i+400))b.set(docRef(e.id),clean(e));await b.commit()}}
+async function boot(){
+  render();note('準備しています…');slow=setTimeout(()=>note('読み込みに時間がかかっています。通信状態を確認してください。'),10000);
+  const[P,a,f]=await Promise.all(['app','auth','firestore'].map(m=>import(SDK+'firebase-'+m+'.js')));
+  A=a;F=f;const app=P.initializeApp(CONFIG);
+  auth=A.initializeAuth(app,{persistence:[A.indexedDBLocalPersistence,A.browserLocalPersistence,A.inMemoryPersistence]});
+  auth.languageCode='ja';db=F.initializeFirestore(app,{});
+  A.onAuthStateChanged(auth,enter);
+}
+function enter(u){
+  if(unsub){unsub();unsub=null}
+  clearTimeout(slow);user=u;recs=[];loaded=false;live=false;store=null;incoming=null;
+  if($('dlg').open)$('dlg').close();
+  $('mig').hidden=true;$('bksure').hidden=true;say('');$('who').textContent=u?u.email:'';note('');
+  ready=true;
+  if(u){
+    note('記録を読み込んでいます…');slow=setTimeout(()=>note('記録の読み込みに時間がかかっています。通信状態を確認してください。'),10000);
+    store={set:(id,v,isEdit)=>isEdit?F.updateDoc(docRef(id),clean(v)):F.setDoc(docRef(id),clean(v)),del:id=>F.deleteDoc(docRef(id))};
+    unsub=F.onSnapshot(colRef(),{includeMetadataChanges:true},s=>{
+      if(!s.metadata.fromCache){live=true;clearTimeout(slow);note('')}
+      else if(live)note('いまは通信できていません。表示が最新でないことがあります。');
+      if(live){take(s.docs.map(d=>({...d.data(),id:d.id})));migrate()}
+    },()=>{clearTimeout(slow);store=null;note('記録を読み込めませんでした。ページを開き直してください。');render()});
+  }
+  render();
+}
+/* ログイン */
+let ready=false,lbusy=false;
+const AUTHMSG={'auth/invalid-credential':'メールアドレスかパスワードが違います。','auth/wrong-password':'メールアドレスかパスワードが違います。','auth/user-not-found':'メールアドレスかパスワードが違います。','auth/invalid-email':'メールアドレスを確認してください。','auth/email-already-in-use':'このメールアドレスは登録済みです。「ログイン」を押してください。','auth/weak-password':'パスワードをもっと長くしてください。','auth/password-does-not-meet-requirements':'パスワードをもっと長くしてください。','auth/too-many-requests':'何度も間違えたため一時的に止められています。しばらくしてからお試しください。','auth/network-request-failed':'通信できませんでした。通信状態を確認してください。','auth/operation-not-allowed':'新しいアカウントの登録は締め切っています。','auth/admin-restricted-operation':'新しいアカウントの登録は締め切っています。'};
+async function doAuth(f,ok){
+  const m=$('email').value.trim(),p=$('pw').value;$('lmsg').textContent='';
+  if(lbusy||!auth)return;
+  if(!/^\S+@\S+\.\S+$/.test(m)){$('lmsg').textContent='メールアドレスを入力してください。';return}
+  lbusy=true;for(const b of['lin','lnew','lreset'])$(b).disabled=true;
+  try{await f(m,p);$('lmsg').textContent=ok||'';if(!ok)$('pw').value=''}
+  catch(e){$('lmsg').textContent=AUTHMSG[e.code]||'うまくいきませんでした。もう一度お試しください。'}
+  lbusy=false;for(const b of['lin','lnew','lreset'])$(b).disabled=false;
+}
+/* 前の記録の取り込み */
+let later=false;
+function oldRecords(){
+  let o,done;try{o=JSON.parse(localStorage.getItem(K)||'{}');done=JSON.parse(localStorage.getItem(K+'.done.'+user.uid)||'[]')}catch(e){return null}
+  if(!o||typeof o!='object'||Array.isArray(o)||!Array.isArray(done))return null;
+  const seen=new Set(done),ids=new Set(recs.map(e=>e.id)),key=e=>e.date+'|'+e.amount+'|'+(e.memo||''),have={};
+  for(const e of recs)have[key(e)]=(have[key(e)]||0)+1;
+  const fresh=[],same=[];
+  for(const[id,v]of Object.entries(o)){const e={...v,id};if(seen.has(id)||!okRec(e))continue;
+    if(ids.has(id)){have[key(e)]--;same.push(id)}else if(have[key(e)]>0){have[key(e)]--;same.push(id)}else fresh.push(e)}
+  return{fresh,same,done};
+}
+const markDone=(r,ids)=>localStorage.setItem(K+'.done.'+user.uid,JSON.stringify([...r.done,...ids]));
+function migrate(){
+  const r=user&&live?oldRecords():null;
+  if(!r||!r.fresh.length||later){$('mig').hidden=true;return}
+  $('migask').textContent='この端末に、前に入れた記録が '+r.fresh.length+'件あります。'+user.email+' の記録に取り込みますか？'+(r.same.length?'（同じ記録がすでにある '+r.same.length+'件は除きます）':'');
+  $('mig').hidden=false;
+}
+async function migrateNow(){
+  const r=oldRecords();if(!r||!live||busy)return;
+  busy=true;$('migyes').disabled=true;
+  try{await putAll(r.fresh);markDone(r,[...r.fresh.map(e=>e.id),...r.same])}
+  catch(e){$('migask').textContent='取り込めませんでした。この端末の記録はそのまま残っています。もう一度お試しください。';busy=false;$('migyes').disabled=false;return}
+  busy=false;$('migyes').disabled=false;migrate();
 }
 /* バックアップ */
 let incoming=null;
@@ -208,23 +283,26 @@ async function readFile(f){
     if(f.size>2e7)throw 0;
     const j=JSON.parse(await f.text());
     if(j?.app!='kabuminori'||!Array.isArray(j.records))throw 0;
-    const l=j.records.filter(e=>good(e)&&typeof e.id=='string'&&/^[\w-]{1,60}$/.test(e.id)&&e.id!='__proto__'&&realDate(e.date)&&Math.abs(e.amount)<1e12);
+    const l=j.records.filter(e=>good(e)&&okRec(e));
     if(l.length!=j.records.length)throw 0;
     if(!l.length){say('このファイルには記録が入っていません。');return}
-    incoming=l;const o=all(),n=l.filter(e=>Object.hasOwn(o,e.id)).length;
+    if(!live)throw 0;incoming=l;const o=new Set(recs.map(e=>e.id)),n=l.filter(e=>o.has(e.id)).length;
     $('bkask').textContent='記録を読み込みます：新しく追加 '+(l.length-n)+'件、上書き '+n+'件。今ある他の記録は消えません。';$('bksure').hidden=false;say('');
   }catch(e){say('読み込めませんでした。このアプリで書き出したファイルを選んでください。')}
 }
-function importNow(){
-  if(!incoming||!store)return;
-  try{const o=all();for(const e of incoming)o[e.id]={date:e.date,amount:e.amount,memo:typeof e.memo=='string'?e.memo.slice(0,300):'',at:+e.at||0};put(o);emit();say(incoming.length+'件の記録を読み込みました。')}
-  catch(e){say('保存できませんでした。容量がいっぱいの可能性があります。')}
-  incoming=null;$('bksure').hidden=true;
+async function importNow(){
+  if(!incoming||!store||!live||busy)return;
+  const l=incoming;busy=true;$('bkyes').disabled=true;say('読み込んでいます…');
+  try{await putAll(l);say(l.length+'件の記録を読み込みました。');incoming=null;$('bksure').hidden=true}
+  catch(e){say('保存できませんでした。通信状態を確認して、もう一度お試しください。')}
+  busy=false;$('bkyes').disabled=false;
 }
 
 /* 描画 */
 function render(){
-  for(const v of['calendar','table','graph'])$('v-'+v).hidden=v!=view;
+  $('login').hidden=!ready||!!user;$('tabs').hidden=!user;
+  for(const v of['calendar','table','graph'])$('v-'+v).hidden=!user||v!=view;
+  if(!user)return;
   for(const b of $('tabs').children)b.dataset.v==view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
   $('add').disabled=!store||!loaded;
   ({calendar,table,graph})[view]();
@@ -289,7 +367,7 @@ function draw(){if(!G.length)return;plot($('bars'),'v');plot($('line'),'c');
   $('lread').innerHTML=g&&!g.on?ymName(g.k)+'　まだ記録がありません':ymName((g||e).k)+'まで　'+f((g||e).c)}
 const point=e=>{const i=e.target.dataset?.i;if(i!=null&&+i!=hit){hit=+i;draw()}};
 for(const s of['bars','line']){$(s).addEventListener('pointermove',point);$(s).addEventListener('pointerdown',point);$(s).addEventListener('pointerleave',e=>{if(e.pointerType=='mouse'){hit=-1;draw()}})}
-const ro=new ResizeObserver(()=>{if(view=='graph')draw()});ro.observe($('bars'));ro.observe($('line'));
+const ro=new ResizeObserver(()=>{if(user&&view=='graph')draw()});ro.observe($('bars'));ro.observe($('line'));
 
 /* 入力 */
 function parse(){
@@ -310,9 +388,9 @@ function open(r){
 }
 async function run(f,done){
   if(busy)return;busy=true;$('err').textContent='';for(const b of['save','del','delyes'])$(b).disabled=true;
-  const w=setTimeout(()=>{$('err').textContent='まだ保存できていません。このままお待ちください。'},8000);
+  const w=setTimeout(()=>{$('err').textContent='まだ保存できていません。通信状態を確認して、このままお待ちください。'},8000);
   try{if(!store)throw 0;await f();done();$('dlg').close()}
-  catch(e){$('err').textContent=e?.code=='quota_exceeded'||e?.name=='QuotaExceededError'?'保存できる容量がいっぱいです。古い記録を削除してください。':'保存できませんでした。もう一度お試しください。'}
+  catch(e){$('err').textContent=e?.code=='not-found'?'この記録は、ほかの端末で削除されています。':'保存できませんでした。通信状態を確認して、もう一度お試しください。'}
   clearTimeout(w);busy=false;for(const b of['save','del','delyes'])$(b).disabled=false;
 }
 $('form').onsubmit=e=>{e.preventDefault();
@@ -320,7 +398,7 @@ $('form').onsubmit=e=>{e.preventDefault();
   if(v===null){$('err').textContent='金額を12けたまでの数字（円単位）で入力してください。';$('amt').focus();return}
   if(!/^\d{4}-\d\d-\d\d$/.test(d)||!$('date').validity.valid){$('err').textContent='日付を選んでください。';$('date').focus();return}
   const id=edit?edit.id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-  run(()=>store.set(id,{date:d,amount:v,memo:$('memo').value.trim(),at:edit?edit.at:Date.now()}),()=>{sel=d;ym=d.slice(0,7);render()});
+  run(()=>store.set(id,{date:d,amount:v,memo:$('memo').value.trim(),at:edit?edit.at:Date.now()},!!edit),()=>{sel=d;ym=d.slice(0,7);render()});
 };
 $('amt').oninput=e=>{if(!e.isComposing)preview()};
 $('amt').addEventListener('compositionend',preview);
@@ -346,8 +424,12 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()})
 $('bkout').onclick=exportFile;$('bkin').onclick=()=>$('bkfile').click();
 $('bkfile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)readFile(f)};
 $('bkyes').onclick=importNow;$('bkno').onclick=()=>{incoming=null;$('bksure').hidden=true};
-addEventListener('storage',e=>{if(e.key==K&&store)emit()});
+$('lform').onsubmit=e=>{e.preventDefault();doAuth((m,p)=>A.signInWithEmailAndPassword(auth,m,p))};
+$('lnew').onclick=()=>{if($('pw').value.length<8){$('lmsg').textContent='新しく決めたパスワードを8文字以上で入力してから押してください。';return}doAuth((m,p)=>A.createUserWithEmailAndPassword(auth,m,p))};
+$('lreset').onclick=()=>doAuth(m=>A.sendPasswordResetEmail(auth,m),'パスワードを決め直すメールを送りました。届かないときは迷惑メールも見てください。');
+$('lout').onclick=()=>A.signOut(auth);
+$('migyes').onclick=migrateNow;$('migno').onclick=()=>{later=true;migrate()};
 go();
-boot();
+boot().catch(()=>{clearTimeout(slow);note('読み込めませんでした。通信状態を確認して、ページを開き直してください。')});
 }
 </script></body></html>
