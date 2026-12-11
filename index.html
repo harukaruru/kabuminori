@@ -33,7 +33,7 @@ header{background:var(--h);color:#fff;position:sticky;top:0;z-index:5}
 .bar{max-width:1240px;margin:auto;padding:10px 16px 0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
 .logo{width:36px;height:36px}
 h1{font-size:22px;font-weight:700;flex:1}
-#tabs{flex-basis:100%;display:grid;grid-template-columns:repeat(3,1fr)}
+#tabs{flex-basis:100%;display:grid;grid-template-columns:repeat(4,1fr)}
 #tabs button{height:46px;font-size:15px;opacity:.85;border-bottom:4px solid transparent}
 #tabs [aria-current]{opacity:1;font-weight:700;border-color:#a9d18a}
 main{max-width:1240px;margin:auto}
@@ -108,7 +108,20 @@ label{font-size:14px;color:var(--mute)}
 #sure{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
 #sure button{border:1px solid currentColor;border-radius:10px;padding:0 14px}
 #err{color:var(--minus);font-size:14px}
+.ana{padding:22px 16px 0;max-width:900px}
+.ana .read{margin-top:2px}
+#base{max-width:260px;display:block}
+.wl{display:grid;grid-template-columns:4.2em minmax(0,1fr) 6.4em;gap:2px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.wl>b{font-weight:500}
+.wl small{display:block;color:var(--mute);font-size:13px;margin-top:3px}
+.wl>.num{text-align:right}.wl small span{white-space:nowrap}
+.wl.st{grid-template-columns:minmax(0,1fr) auto}.wl.st>b{overflow-wrap:anywhere}.wl.st>div{grid-column:1/-1;grid-row:2}
+.wb{display:flex;gap:2px;height:14px}
+.wb i{border-radius:3px}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--mute);font-size:14px}
+summary::before{content:'＋　'}details[open]>summary::before{content:'－　'}
 @media(min-width:820px){
+#asset{cursor:crosshair}
 body{padding-bottom:40px}
 .bar{padding:8px 24px;flex-wrap:nowrap}
 #tabs{flex-basis:auto}
@@ -128,6 +141,7 @@ dialog{width:520px;height:fit-content;max-height:calc(100% - 24px);margin:auto;b
 <button data-v="calendar">日ごと</button>
 <button data-v="table">まとめ</button>
 <button data-v="graph">グラフ</button>
+<button data-v="analysis">解析</button>
 </nav></div></header>
 <p id="note" role="status">記録を読み込んでいます…</p>
 <main>
@@ -163,6 +177,18 @@ dialog{width:520px;height:fit-content;max-height:calc(100% - 24px);margin:auto;b
 <div><h2>累計の推移</h2><p class="read" id="lread"></p><div class="fig"><svg id="line" role="img" aria-label="累計利益の折れ線グラフ。数値は下の表にあります"></svg></div></div>
 </div><div class="scroll"><table><thead><tr><th>期間</th><th>件数</th><th>利益</th><th>累計</th></tr></thead><tbody id="rows"></tbody></table></div></div>
 </section>
+<section id="v-analysis" hidden>
+<label class="pick">期間<select id="aperiod"></select></label>
+<p class="none" id="anone">この期間の記録はまだありません</p>
+<div id="abody"><dl id="astats"></dl>
+<div class="ana"><h2>月の勝敗</h2><p class="read" id="mread"></p><div id="mrows"></div></div>
+<div class="ana"><h2>曜日の勝敗</h2><p class="read" id="wread"></p><div id="wrows"></div></div>
+<div class="ana"><h2>銘柄別の勝敗</h2><p class="read" id="sread"></p><label class="pick" style="padding-inline:0" id="ssortl">並べ替え<select id="ssort"><option value="hi">利益が大きい順</option><option value="lo">利益が小さい順</option><option value="n">取引回数が多い順</option><option value="w">勝率が高い順</option></select></label><div id="srows"></div></div></div>
+<div class="ana" id="abox"><h2 id="ah"></h2><p class="read" id="aread"></p><div class="fig" id="afig"><svg id="asset" role="img" aria-label="資産の推移の折れ線グラフ。年ごとの数値は下にあります"></svg></div>
+<h2 style="margin-top:22px" id="yh"></h2><div id="yrows"></div>
+<label class="pick" style="padding-inline:0">元手（記録を始める前の資金・円）<input id="base" inputmode="numeric" autocomplete="off" placeholder="例 1,000,000"></label>
+<p class="tip0" style="font-size:14px" id="bmsg">元手に記録の利益を足して資産を出します。入金や出金は入りません。元手はこの端末だけに保存されます。</p></div>
+</section>
 </main>
 <dialog id="dlg" aria-labelledby="dt"><div class="dh"><button id="close" type="button" aria-label="閉じる">×</button><h2 id="dt"></h2></div>
 <form id="form" novalidate autocomplete="off">
@@ -170,7 +196,7 @@ dialog{width:520px;height:fit-content;max-height:calc(100% - 24px);margin:auto;b
 <div class="sign" role="group" aria-label="利益か損失か"><button type="button" id="pos">＋ 利益</button><button type="button" id="neg">－ 損失</button></div>
 <label>金額（円）<input id="amt" inputmode="numeric" placeholder="0" aria-describedby="err"></label>
 <label>日付<input id="date" type="date" min="1970-01-01" max="2100-12-31"></label>
-<label>メモ（任意）<textarea id="memo" rows="2" maxlength="300"></textarea></label>
+<label>銘柄・メモ（任意。1行目を銘柄名として集計します）<textarea id="memo" rows="2" maxlength="300"></textarea></label>
 <p id="err" role="alert"></p>
 <button id="save">保存</button>
 <button type="button" id="del">この記録を削除</button>
@@ -189,7 +215,7 @@ const yen=n=>{n=Math.round(n);return sg(n)+'￥'+Math.abs(n).toLocaleString('ja-
 const short=(n,k=1e4)=>{const a=Math.abs(n),f=v=>v.toLocaleString('ja-JP',{maximumFractionDigits:1});return sg(n)+(a>=1e8?f(a/1e8)+'億':a>=k?f(a/1e4)+'万':f(a))};
 const add=(l)=>l.reduce((s,e)=>s+e.amount,0);
 const ymName=k=>k.length==4?k+'年':k.slice(0,4)+'年'+(+k.slice(5))+'月';
-let recs=[],store=null,loaded=false,view='calendar',sel=today(),ym=sel.slice(0,7),edit=null,neg=false,busy=false,hit=-1,G=[];
+let recs=[],store=null,loaded=false,view='calendar',sel=today(),ym=sel.slice(0,7),edit=null,neg=false,busy=false,hit=-1,G=[],AP=[],AR=null,ahit=-1;
 const note=t=>{$('note').textContent=t;$('note').hidden=!t};
 
 /* 保存 */
@@ -216,6 +242,7 @@ function enter(u){
   if(unsub){unsub();unsub=null}
   clearTimeout(slow);user=u;recs=[];loaded=false;live=false;store=null;incoming=null;
   if($('dlg').open)$('dlg').close();
+  for(const x of['astats','mread','mrows','wread','wrows','sread','srows','aread','asset','yrows'])$(x).innerHTML='';$('base').value='';AP=[];
   $('mig').hidden=true;$('bksure').hidden=true;say('');$('who').textContent=u?u.email:'';note('');
   ready=true;
   if(u){
@@ -301,11 +328,11 @@ async function importNow(){
 /* 描画 */
 function render(){
   $('login').hidden=!ready||!!user;$('tabs').hidden=!user;
-  for(const v of['calendar','table','graph'])$('v-'+v).hidden=!user||v!=view;
+  for(const v of['calendar','table','graph','analysis'])$('v-'+v).hidden=!user||v!=view;
   if(!user)return;
   for(const b of $('tabs').children)b.dataset.v==view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
   $('add').disabled=!store||!loaded;
-  ({calendar,table,graph})[view]();
+  ({calendar,table,graph,analysis})[view]();
 }
 function calendar(){
   const[y,m]=ym.split('-').map(Number),first=new Date(y,m-1,1).getDay(),n=new Date(y,m,0).getDate(),t=today();
@@ -369,6 +396,83 @@ const point=e=>{const i=e.target.dataset?.i;if(i!=null&&+i!=hit){hit=+i;draw()}}
 for(const s of['bars','line']){$(s).addEventListener('pointermove',point);$(s).addEventListener('pointerdown',point);$(s).addEventListener('pointerleave',e=>{if(e.pointerType=='mouse'){hit=-1;draw()}})}
 const ro=new ResizeObserver(()=>{if(user&&view=='graph')draw()});ro.observe($('bars'));ro.observe($('line'));
 
+/* 解析 */
+const mny=n=>(n<0?'−':'')+'￥'+Math.abs(Math.round(n)).toLocaleString('ja-JP');
+const BK=()=>'kabuminori.base.'+user.uid;
+const getBase=()=>{try{const n=Number(localStorage.getItem(BK()));return Number.isSafeInteger(n)&&n>0?n:0}catch(e){return 0}};
+const wl=q=>{const w=q.filter(e=>e.amount>0).length,o=q.filter(e=>e.amount<0).length;return{n:q.length,w,o,d:q.length-w-o,s:add(q)}};
+const wlText=r=>r.w+'勝'+r.o+'敗'+(r.d?r.d+'分':'');
+const wlRow=(name,r,pre='')=>'<div class="wl"><b>'+name+'</b><div>'+(r.n?'<div class="wb" aria-hidden="true">'+[[r.w,'pm'],[r.d,'mute'],[r.o,'mm']].filter(x=>x[0]).map(x=>'<i style="flex:'+x[0]+';background:var(--'+x[1]+')"></i>').join('')+'</div><small><span>'+pre+wlText(r)+'</span>'+'　<span>勝率 '+(r.w/r.n*100).toFixed(1)+'%</span>　<span>平均 '+yen(r.s/r.n)+'</span></small>':'<small>記録なし</small>')+'</div><span class="num '+cls(r.s)+'">'+(r.n?yen(r.s):'')+'</span></div>';
+function analysis(){
+  fill($('aperiod'),opt('all','全期間')+years().map(y=>opt(y,ymName(y))).join(''),today().slice(0,4));
+  const p=$('aperiod').value,l=p=='all'?recs:recs.filter(e=>e.date.startsWith(p+'-')),base=getBase();
+  if(document.activeElement!=$('base'))$('base').value=base?base.toLocaleString('ja-JP'):'';
+  $('anone').hidden=!!l.length;$('abody').hidden=!l.length;$('abox').hidden=!recs.length;
+  if(l.length){
+    let ws=0,ls=0,mw=0,mo=0,c=0,top=0,dd=0;
+    for(const e of l){ws=e.amount>0?ws+1:0;ls=e.amount<0?ls+1:0;mw=Math.max(mw,ws);mo=Math.max(mo,ls)}
+    const days={};for(const e of l)days[e.date]=(days[e.date]||0)+e.amount;
+    for(const k of Object.keys(days).sort()){c+=days[k];top=Math.max(top,c);dd=Math.min(dd,c-top)}
+    const W=l.filter(e=>e.amount>0),O=l.filter(e=>e.amount<0),aw=W.length?add(W)/W.length:0,ao=O.length?add(O)/O.length:0,dy=Object.values(days);
+    $('astats').innerHTML=[['日単位の勝敗',dy.filter(x=>x>0).length+'勝'+dy.filter(x=>x<0).length+'敗',''],['最大連勝・連敗',mw+'連勝・'+mo+'連敗',''],['利益合計÷損失合計',O.length?(add(W)/-add(O)).toFixed(2)+' 倍':'損失なし',''],['平均の勝ち・負け',short(Math.round(aw))+'・'+short(Math.round(ao)),''],['最大の落ち込み',yen(dd),cls(dd)]].map(r=>'<div><dt>'+r[0]+'</dt><dd class="'+r[2]+'">'+r[1]+'</dd></div>').join('');
+    const mo2={};for(const e of l)(mo2[e.date.slice(0,7)]??=[]).push(e);
+    const M=Object.keys(mo2).sort().reverse().map(k=>({k,...wl(mo2[k])})),mwn=M.filter(m=>m.s>0).length,mln=M.filter(m=>m.s<0).length,best=M.reduce((a,b)=>b.s>a.s?b:a);
+    $('mread').textContent='月の合計では '+mwn+'勝'+mln+'敗'+(M.length-mwn-mln?(M.length-mwn-mln)+'分':'')+(best.s>0?'。一番勝てた月は'+ymName(best.k)+'（'+yen(best.s)+'）':'');
+    const mr=M.map(m=>wlRow(p=='all'?m.k.slice(0,4)+'/'+(+m.k.slice(5)):(+m.k.slice(5))+'月',m));
+    const wasOpen=!!$('mrows').querySelector('details[open]');
+    $('mrows').innerHTML=mr.slice(0,12).join('')+(mr.length>12?'<details'+(wasOpen?' open':'')+'><summary>それより前の'+(mr.length-12)+'か月</summary>'+mr.slice(12).join('')+'</details>':'');
+    const wd=[1,2,3,4,5,6,0].map(i=>({i,...wl(l.filter(e=>new Date(e.date+'T00:00').getDay()==i))})).filter(r=>r.n||(r.i>0&&r.i<6)),wb=wd.reduce((a,b)=>b.s>a.s?b:a),ww=wd.reduce((a,b)=>b.s<a.s?b:a),nm='日月火水木金土';
+    $('wread').textContent=[wb.s>0?'一番勝てているのは'+nm[wb.i]+'曜日':'',ww.s<0?'一番負けているのは'+nm[ww.i]+'曜日':''].filter(Boolean).join('、');
+    $('wrows').innerHTML=wd.map(r=>wlRow(nm[r.i]+'曜日',r)).join('');
+    stocks(l);
+  }
+  AP=[];AR=null;ahit=-1;
+  if(!recs.length)return;
+  const T=s=>{const[y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)};
+  $('ah').textContent=base?'資産の推移':'累計利益の推移';$('yh').textContent=base?'年ごとの資産':'年ごとの累計利益';
+  const from=p=='all'?l[0].date:p+'-01-01';let v=base+add(recs.filter(e=>e.date<from));
+  AP=[{d:from,x:T(from),v}];
+  for(const e of l){v+=e.amount;const q=AP[AP.length-1];if(q.d==e.date&&AP.length>1)q.v=v;else AP.push({d:e.date,x:T(e.date),v})}
+  AR=[T(from),p=='all'?Math.max(T(l[l.length-1].date),T(from)+864e5):T(p+'-12-31')];
+  $('afig').hidden=$('aread').hidden=!l.length;
+  const Y=[];let end=base;for(let y=+recs[0].date.slice(0,4);y<=+recs[recs.length-1].date.slice(0,4);y++){const q=recs.filter(e=>e.date.startsWith(y+'-')),s=add(q),st=end;end+=s;Y.push({y,st,s,end})}
+  const lo=Math.min(0,...Y.map(r=>r.end)),w=Math.max(0,...Y.map(r=>r.end))-lo||1;
+  $('yrows').innerHTML=Y.reverse().map(r=>'<div class="wl"><b>'+r.y+'年</b><div><div class="wb" aria-hidden="true"><i style="margin-left:'+(Math.min(0,r.end)-lo)/w*100+'%;width:'+Math.abs(r.end)/w*100+'%;min-width:2px;background:var(--'+(r.end<0?'mm':'y')+')"></i></div><small>この年 <span class="'+cls(r.s)+'">'+yen(r.s)+(base&&r.st>0?'（'+sg(r.s)+Math.abs(r.s/r.st*100).toFixed(1)+'%）':'')+'</span></small></div><span class="num">'+mny(r.end)+'</span></div>').join('');
+  drawAsset();
+}
+const stockOf=e=>e.memo.trim().split('\n')[0].trim();
+function stocks(l){
+  const g=new Map();let none=0;
+  for(const e of l){const t=stockOf(e);if(!t){none++;continue}const k=t.normalize('NFKC').toLowerCase().replace(/\s+/g,''),q=g.get(k)||{q:[]};q.t=t;q.q.push(e);g.set(k,q)}
+  const S=[...g.values()].map(x=>({t:x.t,...wl(x.q)})),o=$('ssort').value,f={hi:(a,b)=>b.s-a.s,lo:(a,b)=>a.s-b.s,n:(a,b)=>b.n-a.n||b.s-a.s,w:(a,b)=>b.w/b.n-a.w/a.n||b.n-a.n}[o];S.sort(f);
+  $('ssortl').hidden=S.length<2;
+  $('sread').textContent=S.length?S.length+'銘柄・取引'+(l.length-none)+'回'+(none?'（銘柄のない記録'+none+'件は入っていません）':''):'記録のメモに銘柄名を入れると、ここに集計が出ます';
+  const h=S.map(x=>wlRow(esc(x.t),x,'取引'+x.n+'回　').replace('class="wl"','class="wl st"')),op=!!$('srows').querySelector('details[open]');
+  $('srows').innerHTML=h.slice(0,10).join('')+(h.length>10?'<details'+(op?' open':'')+'><summary>残りの'+(h.length-10)+'銘柄</summary>'+h.slice(10).join('')+'</details>':'');
+}
+function drawAsset(){
+  const svg=$('asset'),W=svg.clientWidth,H=svg.clientHeight;if(!W||!AP.length)return;
+  let a=Math.min(...AP.map(q=>q.v)),b=Math.max(...AP.map(q=>q.v));if(a==b){a-=1000;b+=1000}
+  const r=(b-a)/4,k=10**Math.floor(Math.log10(r)),st=Math.max(1,[1,2,5,10].find(x=>x*k>=r)*k),lo=Math.floor(a/st)*st,hi=Math.ceil(b/st)*st;
+  const L=72,R=12,t=12,B=26,Y=v=>t+(hi-v)/(hi-lo)*(H-t-B),X=x=>L+(x-AR[0])/(AR[1]-AR[0])*(W-L-R);let h='';
+  for(let v=lo;v<=hi+st/2;v+=st)h+='<path d="M'+L+' '+Y(v)+'H'+(W-R)+'" stroke="var(--'+(Math.abs(v)<st/2?'mute':'line')+')"/><text x="'+(L-8)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+(Math.abs(v)<st/2?'0':short(v).replace('+',''))+'</text>';
+  const s=new Date(AR[0]),e=new Date(AR[1]),y0=s.getUTCFullYear(),m0=s.getUTCMonth(),n=(e.getUTCFullYear()-y0)*12+e.getUTCMonth()-m0+1,step=Math.ceil(n/Math.max(2,Math.min(6,Math.floor((W-L)/(n>12?70:44)))));
+  for(let i=0;i<n;i+=step){const d=new Date(Date.UTC(y0,m0+i,1)),x=Math.max(L,X(+d));if(x>W-30)break;h+='<text x="'+x+'" y="'+(H-6)+'">'+(n>12?d.getUTCFullYear()+'/':'')+(d.getUTCMonth()+1)+(n>12?'':'月')+'</text>'}
+  h+='<path d="M'+AP.map((q,i)=>(i?'H'+X(q.x)+'V'+Y(q.v):X(q.x)+' '+Y(q.v))).join('')+'" fill="none" stroke="var(--y)" stroke-width="2" stroke-linejoin="round"/>';
+  const q=AP[ahit]||AP[AP.length-1];if(ahit>=0)h+='<path d="M'+X(q.x)+' '+t+'V'+(H-B)+'" stroke="var(--mute)"/>';
+  h+='<circle cx="'+X(q.x)+'" cy="'+Y(q.v)+'" r="5" fill="var(--y)" stroke="var(--card)" stroke-width="2"/>';
+  svg.innerHTML=h;
+  const[y,m,d]=q.d.split('-').map(Number);$('aread').innerHTML=y+'年'+m+'月'+d+'日　<b>'+mny(q.v)+'</b>'+(ahit<0&&AP.length>1?'　グラフに触れるとその日の金額が出ます':'');
+}
+const apoint=e=>{if(!AR)return;const b=$('asset').getBoundingClientRect(),x=AR[0]+(e.clientX-b.left-72)/(b.width-84)*(AR[1]-AR[0]);let i=0;while(i<AP.length-1&&AP[i+1].x<=x)i++;if(i!=ahit){ahit=i;drawAsset()}};
+$('asset').addEventListener('pointermove',apoint);$('asset').addEventListener('pointerdown',apoint);$('asset').addEventListener('pointerleave',e=>{if(e.pointerType=='mouse'){ahit=-1;drawAsset()}});
+const aro=new ResizeObserver(()=>{if(user&&view=='analysis')drawAsset()});aro.observe($('asset'));
+$('aperiod').onchange=$('ssort').onchange=analysis;
+$('base').onchange=()=>{const s=$('base').value.normalize('NFKC').replace(/[,\s¥円]/g,'');
+  if(!/^\d{0,12}$/.test(s)){$('bmsg').textContent='元手は12けたまでの数字（円単位）で入力してください。';return}
+  try{+s?localStorage.setItem(BK(),+s):localStorage.removeItem(BK());$('bmsg').textContent='元手に記録の利益を足して資産を出します。入金や出金は入りません。元手はこの端末だけに保存されます。'}catch(e){$('bmsg').textContent='この端末には元手を保存できませんでした。'}
+  $('base').blur();analysis()};
+
 /* 入力 */
 function parse(){
   let t=$('amt').value.normalize('NFKC').replace(/[,\s¥円]/g,'');
@@ -417,7 +521,7 @@ const move=n=>{const[y,m]=ym.split('-').map(Number);ym=iso(new Date(y,m-1+n,1)).
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
 $('now').onclick=()=>{sel=today();ym=sel.slice(0,7);calendar()};
 $('period').onchange=table;$('gperiod').onchange=graph;
-const go=()=>{const h=location.hash.slice(1);view=['table','graph'].includes(h)?h:'calendar';render()};
+const go=()=>{const h=location.hash.slice(1);view=['table','graph','analysis'].includes(h)?h:'calendar';render()};
 $('tabs').onclick=e=>{const b=e.target.closest('[data-v]');if(b){location.hash=b.dataset.v;view=b.dataset.v;render();scrollTo(0,0)}};
 addEventListener('hashchange',go);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
