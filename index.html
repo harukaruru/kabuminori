@@ -191,7 +191,7 @@ dialog{width:520px;height:fit-content;max-height:calc(100% - 24px);margin:auto;b
 <div class="ana"><h2>月の勝敗</h2><p class="read" id="mread"></p><div id="mrows"></div></div>
 <div class="ana"><h2>曜日の勝敗</h2><p class="read" id="wread"></p><div id="wrows"></div></div>
 <div class="ana"><h2>銘柄別の勝敗</h2><p class="read" id="sread"></p><label class="pick" style="padding-inline:0" id="ssortl">並べ替え<select id="ssort"><option value="hi">利益が大きい順</option><option value="lo">利益が小さい順</option><option value="n">取引回数が多い順</option><option value="w">勝率が高い順</option></select></label><div id="srows"></div></div></div>
-<div class="ana" id="abox"><h2>年ごとの比較（1月〜12月）</h2><div class="yc" id="ymode" role="group" aria-label="グラフの種類"><button data-m="m">月ごとの損益</button><button data-m="c">1月からの累計</button></div><div class="yc" id="ychips" role="group" aria-label="比べる年"></div><p class="read yread" id="aread"></p><div class="fig" style="height:300px"><svg id="asset" role="img" aria-label="1月から12月の損益を年ごとに色分けした棒グラフ。数値は下の表にあります"></svg></div>
+<div class="ana" id="abox"><h2>年ごとの比較（1月〜12月）</h2><div class="yc" id="ymode" role="group" aria-label="グラフの種類"><button data-m="c">1月からの累計</button><button data-m="m">月ごとの損益</button></div><div class="yc" id="ychips" role="group" aria-label="比べる年"></div><p class="read yread" id="aread"></p><div class="fig" style="height:300px"><svg id="asset" role="img" aria-label="1月から12月の損益を年ごとに色分けした折れ線グラフ。数値は下の表にあります"></svg></div>
 <details><summary>数値を表で見る</summary><div class="yt"><table id="ytab"></table></div></details>
 <h2 style="margin-top:22px" id="yh"></h2><div id="yrows"></div>
 <label class="pick" style="padding-inline:0">元手（記録を始める前の資金・円）<input id="base" inputmode="numeric" autocomplete="off" placeholder="例 1,000,000"></label>
@@ -223,7 +223,7 @@ const yen=n=>{n=Math.round(n);return sg(n)+'￥'+Math.abs(n).toLocaleString('ja-
 const short=(n,k=1e4)=>{const a=Math.abs(n),f=v=>v.toLocaleString('ja-JP',{maximumFractionDigits:1});return sg(n)+(a>=1e8?f(a/1e8)+'億':a>=k?f(a/1e4)+'万':f(a))};
 const add=(l)=>l.reduce((s,e)=>s+e.amount,0);
 const ymName=k=>k.length==4?k+'年':k.slice(0,4)+'年'+(+k.slice(5))+'月';
-let recs=[],store=null,loaded=false,view='calendar',sel=today(),ym=sel.slice(0,7),edit=null,neg=false,busy=false,hit=-1,G=[],YS=[],YA=[],yon=null,ymode='m',ahit=-1;
+let recs=[],store=null,loaded=false,view='calendar',sel=today(),ym=sel.slice(0,7),edit=null,neg=false,busy=false,hit=-1,G=[],YS=[],YA=[],yon=null,ymode='c',ahit=-1;
 const note=t=>{$('note').textContent=t;$('note').hidden=!t};
 
 /* 保存 */
@@ -424,11 +424,12 @@ function analysis(){
     const W=l.filter(e=>e.amount>0),O=l.filter(e=>e.amount<0),aw=W.length?add(W)/W.length:0,ao=O.length?add(O)/O.length:0,dy=Object.values(days);
     $('astats').innerHTML=[['日単位の勝敗',dy.filter(x=>x>0).length+'勝'+dy.filter(x=>x<0).length+'敗',''],['最大連勝・連敗',mw+'連勝・'+mo+'連敗',''],['利益合計÷損失合計',O.length?(add(W)/-add(O)).toFixed(2)+' 倍':'損失なし',''],['平均の勝ち・負け',short(Math.round(aw))+'・'+short(Math.round(ao)),''],['最大の落ち込み',yen(dd),cls(dd)]].map(r=>'<div><dt>'+r[0]+'</dt><dd class="'+r[2]+'">'+r[1]+'</dd></div>').join('');
     const mo2={};for(const e of l)(mo2[e.date.slice(0,7)]??=[]).push(e);
-    const M=Object.keys(mo2).sort().reverse().map(k=>({k,...wl(mo2[k])})),mwn=M.filter(m=>m.s>0).length,mln=M.filter(m=>m.s<0).length,best=M.reduce((a,b)=>b.s>a.s?b:a);
+    const M=Object.keys(mo2).sort((a,b)=>b.slice(0,4)-a.slice(0,4)||a.slice(5)-b.slice(5)).map(k=>({k,...wl(mo2[k])})),mwn=M.filter(m=>m.s>0).length,mln=M.filter(m=>m.s<0).length,best=M.reduce((a,b)=>b.s>a.s?b:a);
     $('mread').textContent='月の合計では '+mwn+'勝'+mln+'敗'+(M.length-mwn-mln?(M.length-mwn-mln)+'分':'')+(best.s>0?'。一番勝てた月は'+ymName(best.k)+'（'+yen(best.s)+'）':'');
     const mr=M.map(m=>wlRow(p=='all'?m.k.slice(0,4)+'/'+(+m.k.slice(5)):(+m.k.slice(5))+'月',m));
     const wasOpen=!!$('mrows').querySelector('details[open]');
-    $('mrows').innerHTML=mr.slice(0,12).join('')+(mr.length>12?'<details'+(wasOpen?' open':'')+'><summary>それより前の'+(mr.length-12)+'か月</summary>'+mr.slice(12).join('')+'</details>':'');
+    const nw=M.filter(m=>m.k.slice(0,4)==M[0].k.slice(0,4)).length;
+    $('mrows').innerHTML=mr.slice(0,nw).join('')+(mr.length>nw?'<details'+(wasOpen?' open':'')+'><summary>'+M[0].k.slice(0,4)+'年より前の'+(mr.length-nw)+'か月</summary>'+mr.slice(nw).join('')+'</details>':'');
     const wd=[1,2,3,4,5,6,0].map(i=>({i,...wl(l.filter(e=>new Date(e.date+'T00:00').getDay()==i))})).filter(r=>r.n||(r.i>0&&r.i<6)),wb=wd.reduce((a,b)=>b.s>a.s?b:a),ww=wd.reduce((a,b)=>b.s<a.s?b:a),nm='日月火水木金土';
     $('wread').textContent=[wb.s>0?'一番勝てているのは'+nm[wb.i]+'曜日':'',ww.s<0?'一番負けているのは'+nm[ww.i]+'曜日':''].filter(Boolean).join('、');
     $('wrows').innerHTML=wd.map(r=>wlRow(nm[r.i]+'曜日',r)).join('');
@@ -464,14 +465,15 @@ function compare(){
 }
 function drawAsset(){
   const svg=$('asset'),W=svg.clientWidth,H=svg.clientHeight;if(!W||!YS.length)return;
-  const vals=YS.flatMap(r=>r.m.map(x=>x[ymode])).filter(v=>v!=null),{lo,hi,st}=scale(vals.length?vals:[0]);
-  const L=64,R=6,t=12,B=26,bw=(W-L-R)/12,Y=v=>t+(hi-v)/(hi-lo)*(H-t-B),n=YS.length,gap=bw<40?1:2,w=Math.max(1.5,Math.min(24,(bw-(bw<40?4:10)-gap*(n-1))/n));let h='';
+  const val=x=>ymode=='m'&&x.m==null&&x.c!=null?0:x[ymode],vals=YS.flatMap(r=>r.m.map(val)).filter(v=>v!=null),{lo,hi,st}=scale(vals.length?vals:[0]);
+  const L=64,R=6,t=12,B=26,bw=(W-L-R)/12,Y=v=>t+(hi-v)/(hi-lo)*(H-t-B),X=i=>L+bw*(i+.5);let h='';
   if(ahit>=0)h+='<rect x="'+(L+bw*ahit)+'" y="'+t+'" width="'+bw+'" height="'+(H-t-B)+'" fill="var(--soft)"/>';
   for(let v=lo;v<=hi+st/2;v+=st)h+='<path d="M'+L+' '+Y(v)+'H'+(W-R)+'" stroke="var(--'+(Math.abs(v)<st/2?'mute':'line')+')"/><text x="'+(L-8)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+(Math.abs(v)<st/2?'0':short(v))+'</text>';
+  for(const r of YS){
+    const q=r.m.map((x,i)=>[i,val(x)]).filter(x=>x[1]!=null).map(([i,v])=>[X(i),Y(v),i]);
+    h+='<path d="M'+q.map(x=>x[0]+' '+x[1]).join('L')+'" fill="none" style="stroke:'+r.col+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+q.map(x=>'<circle cx="'+x[0]+'" cy="'+x[1]+'" r="'+(x[2]==ahit?6:4)+'" style="fill:'+r.col+';stroke:var(--bg)" stroke-width="1.5"/>').join('');
+  }
   for(let i=0;i<12;i++){
-    const x0=L+bw*i+(bw-(w*n+gap*(n-1)))/2;
-    YS.forEach((r,j)=>{const v=r.m[i][ymode];if(!v)return;const x=x0+j*(w+gap),a=Y(0),b=Y(v),d=v>0?1:-1,q=Math.min(4,w/2,Math.abs(b-a));
-      h+='<path d="M'+x+' '+a+'V'+(b+d*q)+'Q'+x+' '+b+' '+(x+q)+' '+b+'H'+(x+w-q)+'Q'+(x+w)+' '+b+' '+(x+w)+' '+(b+d*q)+'V'+a+'Z" style="fill:'+r.col+'"/>'});
     h+='<text x="'+(L+bw*(i+.5))+'" y="'+(H-6)+'" text-anchor="middle">'+(i+1)+(bw>=32?'月':'')+'</text><rect data-i="'+i+'" x="'+(L+bw*i)+'" y="0" width="'+bw+'" height="'+H+'" fill="transparent"/>';
   }
   svg.innerHTML=h;
